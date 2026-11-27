@@ -14,6 +14,8 @@ export function defaultSettings(today = dayKey()): AppSettings {
     autoSpeak: true,
     records: {},
     jlptStarted: [],
+    jlptStartedAt: {},
+    kanjiStarted: [],
   }
 }
 
@@ -44,6 +46,7 @@ export function emptyDaily(date: string): DailyLog {
     kanaCorrect: 0,
     reviews: 0,
     newCards: 0,
+    newKanji: 0,
     grammarVideos: 0,
     immersionMinutes: 0,
   }

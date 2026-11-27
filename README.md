@@ -29,7 +29,7 @@ Kedua folder itu di-*generate*, tidak di-commit. Pakai `npm run assets -- --forc
 - [x] **M1.5 – Biar seru**: mnemonik visual (emoji + cerita bentuk + contoh kata) untuk semua kana, mode **Kata anime** (±190 kata, muncul sesuai huruf yang sudah terbuka), kata hari ini, combo 🔥, rekor pribadi, mode senyap 🔇.
 - [x] **Lagu Saya + mesin SRS**: tempel lirik → furigana & arti otomatis, "% kata yang kamu paham", tambah kata ke deck, latihan baca lirik per baris, catat lagu sebagai immersion. Review harian dengan FSRS, halaman Kosakata.
 - [x] **M2 – Kosakata N5–N3**: 3.510 kata JLPT (N5 713 · N4 661 · N3 2.136), diurutkan dari yang paling sering dipakai. Level baru masuk deck otomatis: N5 setelah hiragana dikuasai, level berikutnya saat 90% level sebelumnya sudah mulai dipelajari. Kartu baru bergantian antara kata dari lagu dan kata JLPT, ada kartu "Menuju N3" dengan perkiraan tanggal, dan latihan dengar & pilih arti.
-- [ ] **M3 – Kanji + N4/N3 + grammar + statistik**
+- [x] **M3 – Kanji, grammar, statistik**: 612 kanji N5–N3 (arti, on/kun, goresan, contoh kata dari daftar JLPT) dalam review yang sama (Santai 2 / Normal 3 / Ngebut 4 kanji per hari, mulai 4 hari setelah kosakata level yang sama seperti routine), halaman Kanji, daftar ±200 poin grammar N5–N3 dengan checklist, catatan, dan link video/penjelasan, halaman Statistik (review per hari, perkiraan review, persentase ingat, riwayat setahun, kecepatan kana).
 - [ ] **M4 – Polish & deploy**
 
 ## Aturan kana drill
@@ -61,12 +61,15 @@ src/lib/japanese/          tokenizer (kuromoji), furigana, kamus (JMdict), anali
 src/srs/                   penjadwal FSRS + deck kosakata
 src/features/              halaman: today, kana, songs, review, settings
 src/data/jlpt/             daftar kosakata JLPT (di-generate oleh scripts/build-jlpt.mjs, di-commit)
+src/data/kanji/            kanji N5–N3 (di-generate oleh scripts/build-kanji.mjs, di-commit)
+src/data/grammar.ts        daftar poin grammar N5–N3
 scripts/prepare-assets.mjs menyiapkan kamus
 ```
 
 ## Lisensi data
 
 - JMdict © Electronic Dictionary Research and Development Group, [CC BY-SA 4.0](https://www.edrdg.org/edrdg/licence.html), via [jmdict-simplified](https://github.com/scriptin/jmdict-simplified)
+- Kanji: [kanji-data](https://github.com/davidluzgouveia/kanji-data) (MIT), berisi data KANJIDIC © EDRDG (CC BY-SA 4.0) dengan level JLPT dari tanos.co.uk
 - Daftar kosakata JLPT: [open-anki-jlpt-decks](https://github.com/jamsinclair/open-anki-jlpt-decks) (MIT), berbasis daftar JLPT Jonathan Waller ([tanos.co.uk](http://www.tanos.co.uk/jlpt/), CC BY)
 - [kuromoji.js](https://github.com/takuyaa/kuromoji.js) (Apache-2.0) dengan kamus IPADIC
 - [ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs) (MIT)

@@ -54,6 +54,13 @@ export interface VocabItem {
   createdAt: number
 }
 
+/** A grammar point marked as learned on the Grammar page. */
+export interface GrammarProgress {
+  id: string
+  learnedAt?: number
+  note?: string
+}
+
 /** Rolling statistics per word in the word-reading drill. */
 export interface WordStat {
   id: string // word kana
@@ -84,6 +91,10 @@ export interface AppSettings {
   autoSpeak: boolean
   /** JLPT levels whose word lists were added to the deck */
   jlptStarted: string[]
+  /** Study day each vocabulary level was added (kanji for a level start 4 days later, like the routine) */
+  jlptStartedAt: Record<string, string>
+  /** JLPT levels whose kanji were added to the kanji deck */
+  kanjiStarted: string[]
   /** Personal best: correct answers per minute, per drill mode (sessions ≥ 1 minute) */
   records: Partial<Record<DrillModeKey, number>>
   lastBackupAt?: number
@@ -97,6 +108,8 @@ export interface DailyLog {
   kanaCorrect: number
   reviews: number
   newCards: number
+  /** New kanji introduced (counted separately from vocabulary) */
+  newKanji: number
   grammarVideos: number
   immersionMinutes: number
 }
@@ -139,6 +152,7 @@ export class NihongoDB extends Dexie {
   declare wordStats: EntityTable<WordStat, 'id'>
   declare songs: EntityTable<Song, 'id'>
   declare vocab: EntityTable<VocabItem, 'id'>
+  declare grammar: EntityTable<GrammarProgress, 'id'>
 
   constructor(name = 'nihongo-drill') {
     super(name)
@@ -157,10 +171,13 @@ export class NihongoDB extends Dexie {
       songs: 'id, updatedAt',
       vocab: 'id, createdAt',
     })
+    this.version(4).stores({
+      grammar: 'id',
+    })
   }
 }
 
 export const db = new NihongoDB()
 
-export const ALL_TABLES = ['settings', 'kanaStats', 'daily', 'cards', 'reviewLogs', 'wordStats', 'songs', 'vocab'] as const
+export const ALL_TABLES = ['settings', 'kanaStats', 'daily', 'cards', 'reviewLogs', 'wordStats', 'songs', 'vocab', 'grammar'] as const
 export type TableName = (typeof ALL_TABLES)[number]

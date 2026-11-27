@@ -9,6 +9,7 @@ import { displayRomaji, matchTokens, normalizeWordInput, tokenize, type Token } 
 import {
   buildQueue,
   formatInterval,
+  mergeQueues,
   GRADES,
   nextInSession,
   previewIntervals,
@@ -17,6 +18,10 @@ import {
   type Grade,
 } from '../../srs/scheduler'
 import { newRemainingToday, recordReview, updateVocabMeaning, VOCAB_DECK } from '../../srs/vocab'
+import { KANJI_DECK, newKanjiRemainingToday } from '../../srs/kanji'
+import { loadKanji, type KanjiEntry } from '../../data/kanji'
+import { KanjiReviewCard } from './KanjiReviewCard'
+import { GRADE_LABEL, GRADE_STYLE } from './grades'
 import { Furigana } from '../../components/Furigana'
 import { Button, Card, cx } from '../../components/ui'
 import { useSessionClock } from '../kana/session'
@@ -26,23 +31,10 @@ const WARN_MS = 15_000
 const REVEAL_MS = 30_000
 const SLOW_MS = 10_000
 
-const GRADE_LABEL: Record<Grade, string> = {
-  [Rating.Again]: 'Lupa',
-  [Rating.Hard]: 'Sulit',
-  [Rating.Good]: 'Bisa',
-  [Rating.Easy]: 'Mudah',
-}
-
-const GRADE_STYLE: Record<Grade, string> = {
-  [Rating.Again]: 'border-red-300 text-red-700 hover:bg-red-50 dark:border-red-800 dark:text-red-300 dark:hover:bg-red-950/40',
-  [Rating.Hard]: 'border-amber-300 text-amber-800 hover:bg-amber-50 dark:border-amber-800 dark:text-amber-300 dark:hover:bg-amber-950/40',
-  [Rating.Good]: 'border-emerald-300 text-emerald-800 hover:bg-emerald-50 dark:border-emerald-800 dark:text-emerald-300 dark:hover:bg-emerald-950/40',
-  [Rating.Easy]: 'border-sky-300 text-sky-800 hover:bg-sky-50 dark:border-sky-800 dark:text-sky-300 dark:hover:bg-sky-950/40',
-}
-
 interface SessionData {
   queue: SrsCard[]
   vocab: Map<string, VocabItem>
+  kanji: Map<string, KanjiEntry>
 }
 
 export function ReviewPage() {
@@ -52,13 +44,20 @@ export function ReviewPage() {
   useEffect(() => {
     if (!settings || data) return
     void (async () => {
-      const [cards, vocabList, daily] = await Promise.all([
+      const [cards, kanjiCards, vocabList, daily, kanji] = await Promise.all([
         db.cards.where('deck').equals(VOCAB_DECK).toArray(),
+        db.cards.where('deck').equals(KANJI_DECK).toArray(),
         db.vocab.toArray(),
         db.daily.get(dayKey()),
+        loadKanji(),
       ])
-      const queue = buildQueue(cards, Date.now(), newRemainingToday(settings, daily ?? emptyDaily(dayKey())))
-      setData({ queue, vocab: new Map(vocabList.map((v) => [v.id, v])) })
+      const today = daily ?? emptyDaily(dayKey())
+      const now = Date.now()
+      const queue = mergeQueues(
+        buildQueue(cards, now, newRemainingToday(settings, today)),
+        buildQueue(kanjiCards, now, newKanjiRemainingToday(settings, today)),
+      )
+      setData({ queue, vocab: new Map(vocabList.map((v) => [v.id, v])), kanji: new Map(kanji.map((k) => [k.char, k])) })
     })()
   }, [settings, data])
 
@@ -137,11 +136,23 @@ function ReviewSession({ settings, initial }: { settings: AppSettings; initial: 
         <span className="tabular-nums">
           {done.length} selesai · {later.length + 1} tersisa
         </span>
-        <span className="text-xs">{current.state === State.New ? '🆕 kata baru' : current.state === State.Review ? 'review' : 'belajar'}</span>
+        <span className="text-xs">
+          {current.state === State.New ? (current.deck === KANJI_DECK ? '🆕 kanji baru' : '🆕 kata baru') : current.state === State.Review ? 'review' : 'belajar'}
+        </span>
       </div>
       <div className="mt-2 h-1 overflow-hidden rounded-full bg-stone-200 dark:bg-stone-800">
         <div className="h-full bg-shu-500 transition-all" style={{ width: `${Math.min(100, (done.length / Math.max(1, done.length + queue.length)) * 100)}%` }} />
       </div>
+      {current.deck === KANJI_DECK ? (
+        <KanjiReviewCard
+          key={`${current.id}-${current.reps}-${done.length}`}
+          card={current}
+          entry={initial.kanji.get(current.itemId)}
+          vocab={vocab}
+          settings={settings}
+          onGrade={(g, ms) => void grade(current, g, ms)}
+        />
+      ) : (
       <ReviewCard
         key={`${current.id}-${current.reps}-${done.length}`}
         card={current}
@@ -159,6 +170,7 @@ function ReviewSession({ settings, initial }: { settings: AppSettings; initial: 
           })
         }}
       />
+      )}
     </div>
   )
 }

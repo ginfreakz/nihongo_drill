@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useCardsByItem, useDaily, useReviewCounts, useSettings, useToday, useVocabMap } from '../../hooks'
 import { formatInterval, memoryStatus, State, type MemoryStatus } from '../../srs/scheduler'
 import { newRemainingToday, removeVocab, updateVocabMeaning } from '../../srs/vocab'
+import { newKanjiRemainingToday } from '../../srs/kanji'
 import { speak } from '../../lib/tts'
 import { Furigana } from '../../components/Furigana'
 import { Button, Card, Segmented, cx } from '../../components/ui'
@@ -23,7 +24,7 @@ export function DeckPage() {
   const cardsByItem = useCardsByItem()
   const today = useToday()
   const daily = useDaily(today)
-  const counts = useReviewCounts(settings ? newRemainingToday(settings, daily) : 0)
+  const counts = useReviewCounts(settings ? newRemainingToday(settings, daily) : 0, settings ? newKanjiRemainingToday(settings, daily) : 0)
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
   const [source, setSource] = useState<Source>('all')
@@ -56,7 +57,7 @@ export function DeckPage() {
         a.v.createdAt - b.v.createdAt,
     )
 
-  const todo = counts.due + counts.fresh
+  const todo = counts.due + counts.fresh + counts.freshKanji
 
   return (
     <div className="space-y-4 pt-2">
@@ -80,7 +81,7 @@ export function DeckPage() {
           </div>
           <div>
             <div className="text-2xl font-bold tabular-nums">{counts.fresh}</div>
-            <div className="text-xs text-stone-500">baru hari ini</div>
+            <div className="text-xs text-stone-500">kata baru hari ini</div>
           </div>
           <div>
             <div className="text-2xl font-bold tabular-nums">{vocab.size}</div>

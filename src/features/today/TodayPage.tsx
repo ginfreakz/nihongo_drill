@@ -5,6 +5,7 @@ import { addToDaily } from '../../db/repo'
 import type { AppSettings, DailyLog } from '../../db/schema'
 import { useAllDaily, useDaily, useReviewCounts, useSettings, useToday } from '../../hooks'
 import { newRemainingToday } from '../../srs/vocab'
+import { newKanjiRemainingToday } from '../../srs/kanji'
 import { diffDays, formatDayLong, formatDuration } from '../../lib/day'
 import { currentGroup, isHiraganaDone, kanaGoalMinutes } from '../../lib/kanaProgress'
 import { currentStreak, isActiveDay } from '../../lib/streak'
@@ -14,6 +15,7 @@ import { availableWords, wordOfTheDay } from '../../lib/wordProgress'
 import { Button, Card, CheckCircle, ProgressBar } from '../../components/ui'
 import { Heatmap } from './Heatmap'
 import { JlptCard } from './JlptCard'
+import { nextGrammarPoint, useGrammarProgress } from '../grammar/GrammarPage'
 
 const CURE_DOLLY_URL = 'https://www.youtube.com/results?search_query=cure+dolly+organic+japanese'
 const ROUTINE_URL = 'https://learnjapanese.moe/routine/'
@@ -35,11 +37,13 @@ export function TodayPage() {
   const allDaily = useAllDaily()
   const navigate = useNavigate()
   const [revealWord, setRevealWord] = useState(false)
-  const reviewCounts = useReviewCounts(settings ? newRemainingToday(settings, log) : 0)
+  const grammarProgress = useGrammarProgress()
+  const reviewCounts = useReviewCounts(settings ? newRemainingToday(settings, log) : 0, settings ? newKanjiRemainingToday(settings, log) : 0)
 
   if (!settings || !allDaily) return null
 
-  const reviewTodo = reviewCounts ? reviewCounts.due + reviewCounts.fresh : 0
+  const reviewTodo = reviewCounts ? reviewCounts.due + reviewCounts.fresh + reviewCounts.freshKanji : 0
+  const nextGrammar = grammarProgress ? nextGrammarPoint(grammarProgress) : undefined
   const words = availableWords(settings)
   const todayWord = wordOfTheDay(words, today)
 
@@ -166,10 +170,10 @@ export function TodayPage() {
           <CheckCircle done={!!reviewCounts && reviewCounts.total > 0 && reviewTodo === 0} />
           <div className="min-w-0 flex-1">
             <div className="flex items-baseline justify-between gap-2">
-              <h2 className="font-semibold">Review kosakata</h2>
+              <h2 className="font-semibold">Review kosakata & kanji</h2>
               {reviewCounts && reviewCounts.total > 0 && (
                 <span className="text-sm tabular-nums text-stone-500">
-                  {reviewCounts.due} jatuh tempo · {reviewCounts.fresh} baru
+                  {reviewCounts.due} jatuh tempo · {reviewCounts.fresh} kata baru{reviewCounts.freshKanji ? ` · ${reviewCounts.freshKanji} kanji baru` : ''}
                 </span>
               )}
             </div>
@@ -185,7 +189,7 @@ export function TodayPage() {
                   ? 'Semua beres untuk hari ini 👍'
                   : reviewCounts.due > 0
                     ? 'Ada kata yang waktunya diulang. Review dulu sebelum lupa!'
-                    : `${reviewCounts.fresh} kata baru menunggu hari ini.`}
+                    : `${reviewCounts.fresh + reviewCounts.freshKanji} kartu baru menunggu hari ini.`}
               </p>
             )}
             {!hiraganaDone && (
@@ -221,13 +225,18 @@ export function TodayPage() {
             <div className="flex items-baseline justify-between gap-2">
               <h2 className="font-semibold">Grammar</h2>
               <span className="text-sm tabular-nums text-stone-500">
-                {log.grammarVideos} / {settings.grammarGoal} video
+                {log.grammarVideos} / {settings.grammarGoal} video / poin
               </span>
             </div>
             <p className="mt-0.5 text-sm text-stone-500">
-              Tonton video Cure Dolly (Organic Japanese) dan buat catatan.
+              Tonton video Cure Dolly (Organic Japanese) dan buat catatan, atau pelajari poin dari daftar grammar.
               {dayNumber < 3 && ' Di routine, grammar mulai hari ke-3, tapi boleh mulai lebih awal.'}
             </p>
+            {nextGrammar && (
+              <Link to="/grammar" className="mt-2 block rounded-xl bg-stone-100 px-3 py-2 text-sm hover:bg-stone-200 dark:bg-stone-800/60 dark:hover:bg-stone-800">
+                Poin berikutnya: <span className="font-jp font-semibold">{nextGrammar.pattern}</span> ({nextGrammar.level}) = {nextGrammar.meaning} →
+              </Link>
+            )}
             <div className="mt-3 flex items-center gap-2">
               <Button variant="secondary" onClick={() => addToDaily({ grammarVideos: -1 }, today)} disabled={log.grammarVideos === 0} aria-label="Kurangi">
                 −

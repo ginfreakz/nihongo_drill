@@ -90,6 +90,9 @@ export function formatInterval(ms: number): string {
 /** New words per day for each pace preset (N3's ≈3,500 words in roughly 12 / 9 / 6 months). */
 export const NEW_PER_DAY: Record<Pace, number> = { santai: 10, normal: 14, ngebut: 20 }
 
+/** New kanji per day (≈612 N5–N3 kanji; the routine uses 10/day for shape recognition, we go slower with meanings + readings). */
+export const NEW_KANJI_PER_DAY: Record<Pace, number> = { santai: 2, normal: 3, ngebut: 4 }
+
 /**
  * Today's queue: due reviews first (oldest first), then new cards up to the daily limit.
  * New cards alternate between lanes (your own song words and the JLPT list) so neither starves
@@ -122,6 +125,15 @@ export function buildQueue(cards: SrsCard[], now: number, newRemaining: number):
     }
   }
   return [...due, ...news]
+}
+
+/** Combines per-deck queues: all due cards by due time, then new cards alternating between decks. */
+export function mergeQueues(...queues: SrsCard[][]): SrsCard[] {
+  const due = queues.flatMap((q) => q.filter((c) => c.state !== State.New)).sort((a, b) => a.due - b.due)
+  const news = queues.map((q) => q.filter((c) => c.state === State.New))
+  const merged: SrsCard[] = []
+  for (let i = 0; news.some((n) => i < n.length); i++) for (const n of news) if (i < n.length) merged.push(n[i])
+  return [...due, ...merged]
 }
 
 /** Picks the next card to show from a session queue, allowing learning cards slightly early. */

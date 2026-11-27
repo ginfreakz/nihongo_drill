@@ -95,7 +95,8 @@ export async function recordReview(card: SrsCard, grade: Grade, ms: number, data
     await database.cards.put(updated)
     await database.reviewLogs.add({ cardId: card.id, ts: now, rating: grade, ms: Math.round(ms) })
   })
-  await addToDaily({ reviews: 1, newCards: card.state === State.New ? 1 : 0 }, dayKey(now), database)
+  const isNew = card.state === State.New ? 1 : 0
+  await addToDaily(card.deck === 'kanji' ? { reviews: 1, newKanji: isNew } : { reviews: 1, newCards: isNew }, dayKey(now), database)
   return updated
 }
 

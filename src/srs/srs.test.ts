@@ -164,3 +164,60 @@ describe('JLPT lists', () => {
     expect(p.days).toBe(Math.ceil(p.remaining / 14))
   })
 })
+
+describe('kanji', () => {
+  it('has the declared counts per level, readings or meanings for every kanji, and N5 first', async () => {
+    const { KANJI_COUNTS, loadKanji, formatKun } = await import('../data/kanji')
+    const all = await loadKanji()
+    for (const level of ['N5', 'N4', 'N3'] as const) expect(all.filter((k) => k.level === level).length, level).toBe(KANJI_COUNTS[level])
+    expect(new Set(all.map((k) => k.char)).size).toBe(all.length)
+    expect(all.every((k) => k.meanings.length > 0)).toBe(true)
+    expect(all[0].level).toBe('N5')
+    expect(all.filter((k) => k.examples.length > 0).length).toBeGreaterThan(all.length * 0.95)
+    expect(formatKun('ひと.つ')).toBe('ひと(つ)')
+    expect(formatKun('-び')).toBe('〜び')
+  })
+
+  it('starts kanji 4 days after the vocabulary level and requires 90% of the previous kanji level', async () => {
+    const { kanjiLevelToStart } = await import('./kanji')
+    const zero = { level: 'N5' as const, total: 79, started: 0, known: 0 }
+    const stats = { N5: zero, N4: { ...zero, level: 'N4' as const, total: 166 }, N3: { ...zero, level: 'N3' as const, total: 367 } }
+    const base = { jlptStarted: ['N5'], jlptStartedAt: { N5: '2026-11-27' }, kanjiStarted: [] as string[] }
+    expect(kanjiLevelToStart({ ...base, jlptStarted: [] }, stats, '2026-12-10')).toBeUndefined()
+    expect(kanjiLevelToStart(base, stats, '2026-11-30')).toBeUndefined()
+    expect(kanjiLevelToStart(base, stats, '2026-12-01')).toBe('N5')
+    const n4 = { jlptStarted: ['N5', 'N4'], jlptStartedAt: { N5: '2026-11-27', N4: '2027-03-01' }, kanjiStarted: ['N5'] }
+    expect(kanjiLevelToStart(n4, stats, '2027-03-10')).toBeUndefined() // N5 kanji not 90% started
+    expect(kanjiLevelToStart(n4, { ...stats, N5: { ...zero, started: 72 } }, '2027-03-10')).toBe('N4')
+  })
+
+  it('adds kanji cards once and counts new kanji separately from new words', async () => {
+    const { startKanjiLevel, KANJI_DECK, newKanjiRemainingToday } = await import('./kanji')
+    const db = freshDb()
+    expect(await startKanjiLevel('N5', { kanjiStarted: [] }, db, T0)).toBe(79)
+    expect(await startKanjiLevel('N5', { kanjiStarted: ['N5'] }, db, T0)).toBe(0)
+    const card = (await db.cards.where('deck').equals(KANJI_DECK).toArray())[0]
+    await recordReview(card, Rating.Good, 1000, db, T0)
+    const day = (await db.daily.toArray())[0]
+    expect(day.newKanji).toBe(1)
+    expect(day.newCards).toBe(0)
+    expect(newKanjiRemainingToday({ pace: 'normal' }, day)).toBe(2)
+  })
+
+  it('merges deck queues: due first by time, then new cards alternating', async () => {
+    const { mergeQueues } = await import('./scheduler')
+    const due = (id: string, t: number): SrsCard => ({ ...createCard(VOCAB_DECK, 'word', id, T0), state: State.Review, due: t })
+    const fresh = (deck: string, id: string) => createCard(deck, 'x', id, T0)
+    const q = mergeQueues([due('v1', 5), fresh('vocab', 'v2'), fresh('vocab', 'v3')], [due('k1', 3), fresh('kanji', 'k2')])
+    expect(q.map((c) => c.itemId)).toEqual(['k1', 'v1', 'v2', 'k2', 'v3'])
+  })
+})
+
+describe('grammar list', () => {
+  it('has unique ids and points for every level', async () => {
+    const { GRAMMAR, grammarLinks } = await import('../data/grammar')
+    expect(new Set(GRAMMAR.map((g) => g.id)).size).toBe(GRAMMAR.length)
+    for (const level of ['N5', 'N4', 'N3']) expect(GRAMMAR.filter((g) => g.level === level).length).toBeGreaterThan(50)
+    expect(grammarLinks(GRAMMAR[0]).video).toContain('youtube.com/results')
+  })
+})

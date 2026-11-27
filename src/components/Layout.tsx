@@ -5,7 +5,10 @@ const NAV = [
   { to: '/', label: 'Hari Ini', icon: '今' },
   { to: '/kana', label: 'Kana', icon: 'あ' },
   { to: '/deck', label: 'Kosakata', icon: '語' },
+  { to: '/kanji', label: 'Kanji', icon: '漢' },
+  { to: '/grammar', label: 'Grammar', icon: '文' },
   { to: '/songs', label: 'Lagu', icon: '♪' },
+  { to: '/stats', label: 'Statistik', icon: '📈' },
   { to: '/settings', label: 'Pengaturan', icon: '⚙' },
 ]
 
@@ -15,9 +18,9 @@ export function Layout() {
       <header className="flex items-center justify-between px-4 pt-4 pb-2">
         <div className="flex items-baseline gap-2">
           <span className="font-jp text-xl font-bold text-shu-600">日本語ドリル</span>
-          <span className="text-xs text-stone-500">Nihongo Drill</span>
+          <span className="hidden text-xs text-stone-500 lg:inline">Nihongo Drill</span>
         </div>
-        <nav className="hidden gap-1 sm:flex">
+        <nav className="hidden flex-wrap justify-end gap-0.5 sm:flex">
           {NAV.map((n) => (
             <NavLink
               key={n.to}
@@ -25,14 +28,14 @@ export function Layout() {
               end={n.to === '/'}
               className={({ isActive }) =>
                 cx(
-                  'rounded-lg px-3 py-1.5 text-sm font-medium',
+                  'rounded-lg px-2.5 py-1.5 text-sm font-medium',
                   isActive
                     ? 'bg-stone-200 text-stone-900 dark:bg-stone-800 dark:text-white'
                     : 'text-stone-600 hover:bg-stone-100 dark:text-stone-400 dark:hover:bg-stone-900',
                 )
               }
             >
-              {n.label}
+              {n.to === '/settings' ? <span title="Pengaturan">⚙</span> : n.label}
             </NavLink>
           ))}
         </nav>
@@ -51,7 +54,7 @@ export function Layout() {
               end={n.to === '/'}
               className={({ isActive }) =>
                 cx(
-                  'flex flex-1 flex-col items-center gap-0.5 py-2 text-xs',
+                  'flex flex-1 flex-col items-center gap-0.5 py-2 text-[10px]',
                   isActive ? 'text-shu-600' : 'text-stone-500',
                 )
               }

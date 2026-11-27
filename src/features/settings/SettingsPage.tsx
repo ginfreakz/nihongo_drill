@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { KANA_GROUPS } from '../../data/kana'
 import { defaultSettings, updateSettings } from '../../db/repo'
 import { ALL_TABLES, db, type KanaMinutesSetting, type Pace } from '../../db/schema'
-import { NEW_PER_DAY } from '../../srs/scheduler'
+import { NEW_KANJI_PER_DAY, NEW_PER_DAY } from '../../srs/scheduler'
 import { useSettings } from '../../hooks'
 import { BackupError, createBackup, downloadJson, parseBackup, restoreBackup } from '../../lib/backup'
 import { dayKey } from '../../lib/day'
@@ -89,16 +89,16 @@ export function SettingsPage() {
           />
         </Field>
         <Field
-          label="Kata baru per hari"
+          label="Kata & kanji baru per hari"
           hint="Santai ≈ semua kata N3 dalam 12 bulan, Normal ≈ 8–9 bulan, Ngebut ≈ 6 bulan (seperti routine aslinya). Review yang jatuh tempo selalu ditampilkan semua."
         >
           <Segmented<Pace>
             value={settings.pace}
             onChange={(v) => updateSettings({ pace: v })}
             options={[
-              { value: 'santai', label: `Santai (${NEW_PER_DAY.santai})` },
-              { value: 'normal', label: `Normal (${NEW_PER_DAY.normal})` },
-              { value: 'ngebut', label: `Ngebut (${NEW_PER_DAY.ngebut})` },
+              { value: 'santai', label: `Santai (${NEW_PER_DAY.santai} kata + ${NEW_KANJI_PER_DAY.santai} kanji)` },
+              { value: 'normal', label: `Normal (${NEW_PER_DAY.normal} + ${NEW_KANJI_PER_DAY.normal})` },
+              { value: 'ngebut', label: `Ngebut (${NEW_PER_DAY.ngebut} + ${NEW_KANJI_PER_DAY.ngebut})` },
             ]}
           />
         </Field>
@@ -229,7 +229,7 @@ export function SettingsPage() {
         <p className="text-xs text-stone-400">
           Kamus: JMdict © Electronic Dictionary Research and Development Group (CC BY-SA 4.0), via jmdict-simplified. Analisis kalimat: kuromoji
           (Apache-2.0) dengan kamus IPADIC. Daftar kosakata JLPT: open-anki-jlpt-decks (MIT), berbasis daftar Jonathan Waller (tanos.co.uk, CC BY).
-          Penjadwalan review: FSRS (ts-fsrs).
+          Kanji: KANJIDIC (EDRDG, CC BY-SA 4.0) via kanji-data (MIT). Penjadwalan review: FSRS (ts-fsrs).
         </p>
         <p className="text-xs text-stone-400">Mulai belajar: {settings.startDate}</p>
       </Card>

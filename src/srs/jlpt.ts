@@ -1,7 +1,7 @@
 import { JLPT_COUNTS, JLPT_LEVELS, loadJlptLevel, type JlptLevel } from '../data/jlpt'
 import { updateSettings } from '../db/repo'
 import { db as defaultDb, type AppSettings, type NihongoDB, type SrsCard, type VocabItem } from '../db/schema'
-import { addDays, parseDay, monthShort } from '../lib/day'
+import { addDays, dayKey, parseDay, monthShort } from '../lib/day'
 import { memoryStatus, State } from './scheduler'
 import { addVocab, newPerDay } from './vocab'
 
@@ -9,11 +9,13 @@ import { addVocab, newPerDay } from './vocab'
 export const NEXT_LEVEL_THRESHOLD = 0.9
 
 /** Adds a JLPT level's words to the deck as new cards (in the JLPT lane, most frequent first). */
-export async function startJlptLevel(level: JlptLevel, settings: Pick<AppSettings, 'jlptStarted'>, database: NihongoDB = defaultDb, now = Date.now()): Promise<number> {
+export async function startJlptLevel(level: JlptLevel, settings: Pick<AppSettings, 'jlptStarted' | 'jlptStartedAt'>, database: NihongoDB = defaultDb, now = Date.now()): Promise<number> {
   const words = await loadJlptLevel(level)
   const added = await addVocab(words, `jlpt:${level}`, { priority: 1, level }, database, now)
   const started = settings.jlptStarted ?? []
-  if (!started.includes(level)) await updateSettings({ jlptStarted: [...started, level] }, database)
+  if (!started.includes(level)) {
+    await updateSettings({ jlptStarted: [...started, level], jlptStartedAt: { ...settings.jlptStartedAt, [level]: dayKey(now) } }, database)
+  }
   return added
 }
 

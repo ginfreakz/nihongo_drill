@@ -67,14 +67,22 @@ export function useVocabMap(): Map<string, VocabItem> | undefined {
   return useLiveQuery(async () => new Map((await db.vocab.toArray()).map((v) => [v.id, v])), [])
 }
 
-/** Due + new counts for the vocabulary deck today (live). */
-export function useReviewCounts(newRemaining: number): { due: number; fresh: number; total: number } | undefined {
+/** Due + new counts for today across the vocabulary and kanji decks (live). */
+export function useReviewCounts(
+  newVocabRemaining: number,
+  newKanjiRemaining = 0,
+): { due: number; fresh: number; freshKanji: number; total: number } | undefined {
   return useLiveQuery(async () => {
     const now = Date.now()
     const cards = await db.cards.toArray()
     const active = cards.filter((c) => !c.suspended)
     const due = active.filter((c) => c.state !== 0 && c.due <= now).length
-    const newItems = new Set(active.filter((c) => c.state === 0).map((c) => c.itemId)).size
-    return { due, fresh: Math.min(newRemaining, newItems), total: cards.length }
-  }, [newRemaining])
+    const newOf = (deck: string) => new Set(active.filter((c) => c.state === 0 && c.deck === deck).map((c) => c.itemId)).size
+    return {
+      due,
+      fresh: Math.min(newVocabRemaining, newOf('vocab')),
+      freshKanji: Math.min(newKanjiRemaining, newOf('kanji')),
+      total: cards.length,
+    }
+  }, [newVocabRemaining, newKanjiRemaining])
 }
