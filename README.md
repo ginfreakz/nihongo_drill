@@ -1,2 +1,69 @@
-# nihongo_drill
-WebApp utk belajar bahasa jepang
+# 日本語ドリル · Nihongo Drill
+
+Webapp pribadi untuk belajar bahasa Jepang dari nol sampai setara **JLPT N3**, dengan drill harian berulang sampai jadi *muscle memory*.
+Metodenya mengikuti routine [TheMoeWay](https://learnjapanese.moe/routine/).
+
+PWA tanpa server: data tersimpan di browser (IndexedDB), bisa di-install di HP Android, dan jalan offline.
+
+## Menjalankan
+
+```bash
+npm install
+npm run dev            # http://localhost:5173
+npm run dev -- --host  # buka dari HP di Wi-Fi yang sama (tanpa offline/PWA)
+npm test               # unit test (Vitest)
+npm run build          # build produksi ke dist/
+npm run preview        # cek hasil build + service worker
+```
+
+`npm run dev` dan `npm run build` otomatis menjalankan `scripts/prepare-assets.mjs` lebih dulu. Script ini:
+
+- menyalin kamus tokenizer kuromoji ke `public/kuromoji/`
+- mengunduh JMdict sekali (±12 MB, butuh internet) lalu membuatnya jadi `public/dict/jmdict.json`
+
+Kedua folder itu di-*generate*, tidak di-commit. Pakai `npm run assets -- --force` untuk memperbarui kamus.
+
+## Status
+
+- [x] **M1 – Fondasi + Kana**: dashboard Hari Ini (checklist, streak, heatmap), kana drill (ketik romaji + dengar & pilih) dengan bobot adaptif dan buka grup otomatis, tabel kana, pengaturan, export/import backup, PWA.
+- [x] **M1.5 – Biar seru**: mnemonik visual (emoji + cerita bentuk + contoh kata) untuk semua kana, mode **Kata anime** (±190 kata, muncul sesuai huruf yang sudah terbuka), kata hari ini, combo 🔥, rekor pribadi, mode senyap 🔇.
+- [x] **Lagu Saya + mesin SRS**: tempel lirik → furigana & arti otomatis, "% kata yang kamu paham", tambah kata ke deck, latihan baca lirik per baris, catat lagu sebagai immersion. Review harian dengan FSRS (kartu bacaan + arti), halaman Kosakata.
+- [ ] **M2 – Kosakata N5** (daftar JLPT ke deck yang sama, mode dengar & pilih)
+- [ ] **M3 – Kanji + N4/N3 + grammar + statistik**
+- [ ] **M4 – Polish & deploy**
+
+## Aturan kana drill
+
+- Grup terbuka berurutan: hiragana (あ行 → … → yōon), lalu katakana (+ kombinasi serapan).
+- Grup berikutnya terbuka otomatis kalau grup terbaru: tiap huruf dilatih ≥5×, akurasi ≥95% (10 percobaan terakhir), rata-rata ≤1,5 dtk (≤2,5 dtk untuk huruf gabungan).
+- Target harian otomatis: 10 menit di hari ke-1 sampai ke-6, lalu 5 menit. Hari baru dimulai jam 04:00.
+- Kalau salah, kamu harus mengetik ulang jawaban yang benar, dan huruf itu muncul lagi 3 soal kemudian.
+
+## SRS (review kosakata)
+
+- FSRS dengan retensi 90%, langkah belajar 10 menit (setelan Anki dari routine).
+- Kata berkanji punya 2 kartu: **bacaan** (ketik romaji) dan **arti** (ingat → buka → nilai). Kata kana saja hanya punya kartu arti.
+- Kartu baru per hari: Santai 10 / Normal 14 / Ngebut 20 (Pengaturan). Review yang jatuh tempo selalu ditampilkan semua.
+- Speed Focus: peringatan di 15 detik, jawaban dibuka otomatis di 30 detik.
+
+## Lirik & hak cipta
+
+Lirik lagu ditempelkan sendiri oleh pengguna dan hanya disimpan di perangkatnya (IndexedDB + file backup). Repo ini tidak berisi lirik apa pun.
+
+## Struktur
+
+```
+src/data/                  kana, mnemonik, daftar kata anime
+src/db/                    skema Dexie (IndexedDB) + fungsi repo
+src/lib/                   logika murni: tanggal, pencocokan romaji, progres kana, streak, TTS, backup
+src/lib/japanese/          tokenizer (kuromoji), furigana, kamus (JMdict), analisis lirik
+src/srs/                   penjadwal FSRS + deck kosakata
+src/features/              halaman: today, kana, songs, review, settings
+scripts/prepare-assets.mjs menyiapkan kamus
+```
+
+## Lisensi data
+
+- JMdict © Electronic Dictionary Research and Development Group, [CC BY-SA 4.0](https://www.edrdg.org/edrdg/licence.html), via [jmdict-simplified](https://github.com/scriptin/jmdict-simplified)
+- [kuromoji.js](https://github.com/takuyaa/kuromoji.js) (Apache-2.0) dengan kamus IPADIC
+- [ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs) (MIT)
