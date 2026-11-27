@@ -27,5 +27,6 @@ export const router = createHashRouter([
   // Full-screen practice sessions (no navigation bar)
   { path: '/kana/drill', element: <KanaDrillPage /> },
   { path: '/review', lazy: () => review().then((m) => ({ Component: m.ReviewPage })) },
+  { path: '/deck/listen', lazy: () => review().then((m) => ({ Component: m.ListenDrillPage })) },
   { path: '/songs/:id/drill', lazy: () => songs().then((m) => ({ Component: m.SongDrillPage })) },
 ])

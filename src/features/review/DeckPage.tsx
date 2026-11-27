@@ -15,6 +15,7 @@ const STATUS: Record<MemoryStatus, { label: string; cls: string }> = {
 }
 
 type Filter = 'all' | MemoryStatus
+type Source = 'all' | 'N5' | 'N4' | 'N3' | 'song'
 
 export function DeckPage() {
   const settings = useSettings()
@@ -25,6 +26,8 @@ export function DeckPage() {
   const counts = useReviewCounts(settings ? newRemainingToday(settings, daily) : 0)
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
+  const [source, setSource] = useState<Source>('all')
+  const [limit, setLimit] = useState(100)
   const [editing, setEditing] = useState<string | null>(null)
   const [draft, setDraft] = useState('')
 
@@ -40,11 +43,18 @@ export function DeckPage() {
       return { v, status, nextDue }
     })
     .filter((r) => filter === 'all' || r.status === filter)
+    .filter((r) => source === 'all' || (source === 'song' ? r.v.sources.some((x) => x.startsWith('song:')) : r.v.level === source))
     .filter((r) => {
       const q = query.trim().toLowerCase()
       return !q || r.v.word.includes(q) || r.v.reading.includes(q) || r.v.meaning.toLowerCase().includes(q)
     })
-    .sort((a, b) => b.v.createdAt - a.v.createdAt)
+    // Words you're working on first, then by when they'll come up.
+    .sort(
+      (a, b) =>
+        Number(a.status === 'new') - Number(b.status === 'new') ||
+        (a.nextDue === b.nextDue ? 0 : a.nextDue - b.nextDue) ||
+        a.v.createdAt - b.v.createdAt,
+    )
 
   const todo = counts.due + counts.fresh
 
@@ -52,9 +62,14 @@ export function DeckPage() {
     <div className="space-y-4 pt-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-2xl font-bold">Kosakata</h1>
-        <Link to="/review">
-          <Button disabled={todo === 0}>Mulai review ({todo})</Button>
-        </Link>
+        <div className="flex gap-2">
+          <Link to="/deck/listen">
+            <Button variant="secondary">🔊 Latihan dengar</Button>
+          </Link>
+          <Link to="/review">
+            <Button disabled={todo === 0}>Mulai review ({todo})</Button>
+          </Link>
+        </div>
       </div>
 
       <Card>
@@ -76,8 +91,8 @@ export function DeckPage() {
 
       {vocab.size === 0 ? (
         <Card className="text-sm text-stone-600 dark:text-stone-300">
-          Deck masih kosong. Tambahkan kata dari <Link to="/songs" className="text-shu-600 underline">Lagu Saya</Link>. Daftar kosakata N5–N3 akan
-          menyusul di update berikutnya.
+          Deck masih kosong. Mulai kosakata N5 dari kartu "Menuju N3" di <Link to="/" className="text-shu-600 underline">Hari Ini</Link>, atau
+          tambahkan kata dari <Link to="/songs" className="text-shu-600 underline">Lagu Saya</Link>.
         </Card>
       ) : (
         <Card>
@@ -99,9 +114,20 @@ export function DeckPage() {
                 { value: 'mature', label: 'Dikuasai' },
               ]}
             />
+            <Segmented<Source>
+              value={source}
+              onChange={setSource}
+              options={[
+                { value: 'all', label: 'Semua sumber' },
+                { value: 'N5', label: 'N5' },
+                { value: 'N4', label: 'N4' },
+                { value: 'N3', label: 'N3' },
+                { value: 'song', label: '🎵 Lagu' },
+              ]}
+            />
           </div>
           <ul className="divide-y divide-stone-200 dark:divide-stone-800">
-            {rows.map(({ v, status, nextDue }) => (
+            {rows.slice(0, limit).map(({ v, status, nextDue }) => (
               <li key={v.id} className="flex items-start gap-3 py-2.5">
                 <button
                   type="button"
@@ -143,7 +169,9 @@ export function DeckPage() {
                   <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-stone-500">
                     <span className={cx('rounded-full px-2 py-0.5', STATUS[status].cls)}>{STATUS[status].label}</span>
                     {Number.isFinite(nextDue) && <span>berikutnya {nextDue <= now ? 'sekarang' : `±${formatInterval(nextDue - now)}`}</span>}
+                    {v.level && <span className="rounded bg-stone-100 px-1.5 dark:bg-stone-800">{v.level}</span>}
                     {v.contextSource && <span>🎵 {v.contextSource}</span>}
+                    {v.note && <span>{v.note}</span>}
                   </div>
                 </div>
                 <button
@@ -158,6 +186,13 @@ export function DeckPage() {
             ))}
             {rows.length === 0 && <li className="py-4 text-center text-sm text-stone-500">Tidak ada kata yang cocok.</li>}
           </ul>
+          {rows.length > limit && (
+            <div className="mt-3 text-center">
+              <Button variant="secondary" onClick={() => setLimit((l) => l + 200)}>
+                Tampilkan lebih banyak ({rows.length - limit} lagi)
+              </Button>
+            </div>
+          )}
         </Card>
       )}
     </div>

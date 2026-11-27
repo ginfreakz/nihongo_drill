@@ -77,7 +77,7 @@ export function SongDetailPage() {
       .map((w) => ({ w, entry: analysis.dict.lookup(w.word, w.reading) }))
       .filter(({ entry }) => entry && (!onlyCommon || entry.common))
       .map(({ w, entry }) => ({ word: w.word, reading: w.reading, meaning: entry!.gloss, context: w.context }))
-    const added = await addVocab(items, `song:${song.id}`, song.title)
+    const added = await addVocab(items, `song:${song.id}`, { contextSource: song.title })
     setMessage(added ? `${added} kata ditambahkan ke deck. Mulai review dari halaman Hari Ini.` : 'Tidak ada kata baru untuk ditambahkan.')
   }
 
@@ -273,7 +273,7 @@ function WordPanel({
   const [added, setAdded] = useState(false)
 
   const add = async () => {
-    await addVocab([{ word: token.base, reading: token.baseReading, meaning: meaning || '(arti belum diisi)', context: line }], `song:${song.id}`, song.title)
+    await addVocab([{ word: token.base, reading: token.baseReading, meaning: meaning || '(arti belum diisi)', context: line }], `song:${song.id}`, { contextSource: song.title })
     setAdded(true)
   }
 

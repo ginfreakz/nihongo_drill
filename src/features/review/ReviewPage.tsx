@@ -189,7 +189,7 @@ function ReviewCard({
   const intervals = useMemo(() => previewIntervals(card), [card])
 
   const readingTokens = useMemo<Token[] | null>(() => {
-    if (card.cardType !== 'reading' || !item) return null
+    if ((card.cardType !== 'reading' && card.cardType !== 'word') || !item) return null
     try {
       return tokenize(item.reading)
     } catch {
@@ -277,7 +277,8 @@ function ReviewCard({
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-5 py-6 text-center">
       <p className="text-xs tracking-wide text-stone-500 uppercase">
-        {card.cardType === 'reading' ? 'Bagaimana cara bacanya?' : 'Apa artinya?'}
+        {card.cardType === 'reading' ? 'Bagaimana cara bacanya?' : card.cardType === 'word' ? 'Ketik bacaannya, sambil ingat artinya' : 'Apa artinya?'}
+        {item.level && <span className="ml-2 rounded-full bg-stone-200 px-2 py-0.5 normal-case dark:bg-stone-800">{item.level}</span>}
       </p>
       <div className={cx('font-jp text-6xl leading-[1.6] font-medium transition-colors', warn && 'text-amber-600')}>
         {card.cardType === 'meaning' || phase === 'answer' ? <Furigana surface={item.word} reading={item.reading} /> : item.word}
@@ -323,6 +324,7 @@ function ReviewCard({
           <div>
             <p className="text-sm text-stone-500">{displayRomajiSafe(item.reading)}</p>
             <MeaningText meaning={item.meaning} onChange={onMeaningChange} />
+            {item.note && <p className="mt-1 text-sm text-stone-500">{item.note}</p>}
           </div>
           {item.context && (
             <div className="mx-auto max-w-lg rounded-xl bg-stone-100 px-4 py-2 text-left dark:bg-stone-800/60">
@@ -349,7 +351,11 @@ function ReviewCard({
               </button>
             ))}
           </div>
-          <p className="text-xs text-stone-400">Enter/Spasi = pilihan yang disarankan (bergaris) · 1–4 untuk memilih sendiri</p>
+          <p className="text-xs text-stone-400">
+            {card.cardType === 'word' && suggested !== Rating.Again
+              ? 'Ingat artinya? Enter = ya (pilihan bergaris) · 1 = lupa artinya · 2–4 untuk memilih sendiri'
+              : 'Enter/Spasi = pilihan yang disarankan (bergaris) · 1–4 untuk memilih sendiri'}
+          </p>
         </div>
       )}
     </div>

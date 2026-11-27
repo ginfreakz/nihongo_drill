@@ -13,6 +13,7 @@ export function defaultSettings(today = dayKey()): AppSettings {
     ttsRate: 0.9,
     autoSpeak: true,
     records: {},
+    jlptStarted: [],
   }
 }
 

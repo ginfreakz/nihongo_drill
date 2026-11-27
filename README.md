@@ -27,8 +27,8 @@ Kedua folder itu di-*generate*, tidak di-commit. Pakai `npm run assets -- --forc
 
 - [x] **M1 – Fondasi + Kana**: dashboard Hari Ini (checklist, streak, heatmap), kana drill (ketik romaji + dengar & pilih) dengan bobot adaptif dan buka grup otomatis, tabel kana, pengaturan, export/import backup, PWA.
 - [x] **M1.5 – Biar seru**: mnemonik visual (emoji + cerita bentuk + contoh kata) untuk semua kana, mode **Kata anime** (±190 kata, muncul sesuai huruf yang sudah terbuka), kata hari ini, combo 🔥, rekor pribadi, mode senyap 🔇.
-- [x] **Lagu Saya + mesin SRS**: tempel lirik → furigana & arti otomatis, "% kata yang kamu paham", tambah kata ke deck, latihan baca lirik per baris, catat lagu sebagai immersion. Review harian dengan FSRS (kartu bacaan + arti), halaman Kosakata.
-- [ ] **M2 – Kosakata N5** (daftar JLPT ke deck yang sama, mode dengar & pilih)
+- [x] **Lagu Saya + mesin SRS**: tempel lirik → furigana & arti otomatis, "% kata yang kamu paham", tambah kata ke deck, latihan baca lirik per baris, catat lagu sebagai immersion. Review harian dengan FSRS, halaman Kosakata.
+- [x] **M2 – Kosakata N5–N3**: 3.510 kata JLPT (N5 713 · N4 661 · N3 2.136), diurutkan dari yang paling sering dipakai. Level baru masuk deck otomatis: N5 setelah hiragana dikuasai, level berikutnya saat 90% level sebelumnya sudah mulai dipelajari. Kartu baru bergantian antara kata dari lagu dan kata JLPT, ada kartu "Menuju N3" dengan perkiraan tanggal, dan latihan dengar & pilih arti.
 - [ ] **M3 – Kanji + N4/N3 + grammar + statistik**
 - [ ] **M4 – Polish & deploy**
 
@@ -42,8 +42,9 @@ Kedua folder itu di-*generate*, tidak di-commit. Pakai `npm run assets -- --forc
 ## SRS (review kosakata)
 
 - FSRS dengan retensi 90%, langkah belajar 10 menit (setelan Anki dari routine).
-- Kata berkanji punya 2 kartu: **bacaan** (ketik romaji) dan **arti** (ingat → buka → nilai). Kata kana saja hanya punya kartu arti.
-- Kartu baru per hari: Santai 10 / Normal 14 / Ngebut 20 (Pengaturan). Review yang jatuh tempo selalu ditampilkan semua.
+- 1 kartu per kata: **ketik bacaannya** (romaji, dicek otomatis), lalu nilai sendiri apakah kamu ingat artinya.
+- Kata baru per hari: Santai 10 / Normal 14 / Ngebut 20 (Pengaturan). Review yang jatuh tempo selalu ditampilkan semua.
+- "Dikenal" = sudah lolos interval ≥ 7 hari; "dikuasai" = ≥ 21 hari.
 - Speed Focus: peringatan di 15 detik, jawaban dibuka otomatis di 30 detik.
 
 ## Lirik & hak cipta
@@ -59,11 +60,13 @@ src/lib/                   logika murni: tanggal, pencocokan romaji, progres kan
 src/lib/japanese/          tokenizer (kuromoji), furigana, kamus (JMdict), analisis lirik
 src/srs/                   penjadwal FSRS + deck kosakata
 src/features/              halaman: today, kana, songs, review, settings
+src/data/jlpt/             daftar kosakata JLPT (di-generate oleh scripts/build-jlpt.mjs, di-commit)
 scripts/prepare-assets.mjs menyiapkan kamus
 ```
 
 ## Lisensi data
 
 - JMdict © Electronic Dictionary Research and Development Group, [CC BY-SA 4.0](https://www.edrdg.org/edrdg/licence.html), via [jmdict-simplified](https://github.com/scriptin/jmdict-simplified)
+- Daftar kosakata JLPT: [open-anki-jlpt-decks](https://github.com/jamsinclair/open-anki-jlpt-decks) (MIT), berbasis daftar JLPT Jonathan Waller ([tanos.co.uk](http://www.tanos.co.uk/jlpt/), CC BY)
 - [kuromoji.js](https://github.com/takuyaa/kuromoji.js) (Apache-2.0) dengan kamus IPADIC
 - [ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs) (MIT)

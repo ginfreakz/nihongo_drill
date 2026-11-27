@@ -87,25 +87,39 @@ export function formatInterval(ms: number): string {
   return `${(days / 365).toFixed(1).replace('.', ',')} thn`
 }
 
-/** New vocabulary cards per day for each pace preset (N3 in roughly 12 / 9 / 6 months). */
+/** New words per day for each pace preset (N3's ≈3,500 words in roughly 12 / 9 / 6 months). */
 export const NEW_PER_DAY: Record<Pace, number> = { santai: 10, normal: 14, ngebut: 20 }
 
 /**
  * Today's queue: due reviews first (oldest first), then new cards up to the daily limit.
- * Only one new card per item is introduced at a time, so the reading and meaning cards
- * of the same word don't show up back to back.
+ * New cards alternate between lanes (your own song words and the JLPT list) so neither starves
+ * the other, and only one new card per item is introduced at a time.
  */
 export function buildQueue(cards: SrsCard[], now: number, newRemaining: number): SrsCard[] {
   const active = cards.filter((c) => !c.suspended)
   const due = active.filter((c) => c.state !== State.New && c.due <= now).sort((a, b) => a.due - b.due)
   const busyItems = new Set(due.map((c) => c.itemId))
+
+  const lanes = new Map<number, SrsCard[]>()
+  for (const c of active.filter((c) => c.state === State.New).sort((a, b) => a.due - b.due || a.id.localeCompare(b.id))) {
+    const lane = c.priority ?? 0
+    const list = lanes.get(lane)
+    if (list) list.push(c)
+    else lanes.set(lane, [c])
+  }
+  const order = [...lanes.keys()].sort((a, b) => a - b).map((k) => lanes.get(k)!)
   const news: SrsCard[] = []
-  const newCards = active.filter((c) => c.state === State.New).sort((a, b) => a.due - b.due || a.id.localeCompare(b.id))
-  for (const c of newCards) {
-    if (news.length >= newRemaining) break
-    if (busyItems.has(c.itemId)) continue
-    busyItems.add(c.itemId)
-    news.push(c)
+  while (news.length < newRemaining && order.some((l) => l.length)) {
+    for (const lane of order) {
+      if (news.length >= newRemaining) break
+      while (lane.length) {
+        const c = lane.shift()!
+        if (busyItems.has(c.itemId)) continue
+        busyItems.add(c.itemId)
+        news.push(c)
+        break
+      }
+    }
   }
   return [...due, ...news]
 }
@@ -123,9 +137,13 @@ export function nextInSession(queue: SrsCard[], now: number): SrsCard | undefine
 
 export type MemoryStatus = 'new' | 'learning' | 'known' | 'mature'
 
-/** How well an item (e.g. a word with a reading + meaning card) is known, from its cards. */
+/** A word counts as known once it survived an interval of at least a week; mature from 3 weeks (Anki's definition). */
+export const KNOWN_DAYS = 7
+export const MATURE_DAYS = 21
+
+/** How well an item is known, from its cards. One correct answer on a new card is not enough to count as known. */
 export function memoryStatus(cards: SrsCard[] | undefined): MemoryStatus {
   if (!cards?.length) return 'new'
-  if (cards.some((c) => c.state !== State.Review)) return 'learning'
-  return cards.every((c) => c.scheduled_days >= 21) ? 'mature' : 'known'
+  if (cards.some((c) => c.state !== State.Review || c.scheduled_days < KNOWN_DAYS)) return 'learning'
+  return cards.every((c) => c.scheduled_days >= MATURE_DAYS) ? 'mature' : 'known'
 }

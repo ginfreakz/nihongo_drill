@@ -89,8 +89,8 @@ export function SettingsPage() {
           />
         </Field>
         <Field
-          label="Kartu kosakata baru per hari"
-          hint="Santai ≈ N3 dalam 12 bulan, Normal ≈ 9 bulan, Ngebut ≈ 6 bulan (seperti routine aslinya). Review yang jatuh tempo selalu ditampilkan semua."
+          label="Kata baru per hari"
+          hint="Santai ≈ semua kata N3 dalam 12 bulan, Normal ≈ 8–9 bulan, Ngebut ≈ 6 bulan (seperti routine aslinya). Review yang jatuh tempo selalu ditampilkan semua."
         >
           <Segmented<Pace>
             value={settings.pace}
@@ -228,7 +228,8 @@ export function SettingsPage() {
         </p>
         <p className="text-xs text-stone-400">
           Kamus: JMdict © Electronic Dictionary Research and Development Group (CC BY-SA 4.0), via jmdict-simplified. Analisis kalimat: kuromoji
-          (Apache-2.0) dengan kamus IPADIC. Penjadwalan review: FSRS (ts-fsrs).
+          (Apache-2.0) dengan kamus IPADIC. Daftar kosakata JLPT: open-anki-jlpt-decks (MIT), berbasis daftar Jonathan Waller (tanos.co.uk, CC BY).
+          Penjadwalan review: FSRS (ts-fsrs).
         </p>
         <p className="text-xs text-stone-400">Mulai belajar: {settings.startDate}</p>
       </Card>

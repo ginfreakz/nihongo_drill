@@ -1,55 +1,77 @@
 import { addToDaily } from '../db/repo'
 import { db as defaultDb, type AppSettings, type DailyLog, type NihongoDB, type SrsCard, type VocabItem } from '../db/schema'
 import { dayKey } from '../lib/day'
-import { hasKanji } from '../lib/japanese/text'
 import { createCard, gradeCard, NEW_PER_DAY, State, type Grade } from './scheduler'
 
 export const VOCAB_DECK = 'vocab'
 
-export type VocabCardType = 'reading' | 'meaning'
+/**
+ * Card types. New words get a single "word" card: type the reading (muscle memory), then judge
+ * whether you remembered the meaning. "reading"/"meaning" are the older split cards, still reviewable.
+ */
+export type VocabCardType = 'word' | 'reading' | 'meaning'
 
 export interface NewVocab {
   word: string
   reading: string
   meaning: string
   context?: string
+  note?: string
 }
 
-/** Card types for a word: words with kanji get a reading card (type the kana) and a meaning card. */
-export function cardTypesFor(word: string): VocabCardType[] {
-  return hasKanji(word) ? ['reading', 'meaning'] : ['meaning']
+export interface AddVocabOptions {
+  contextSource?: string
+  /** New-card lane: 0 = your own words (default), 1 = JLPT list */
+  priority?: number
+  level?: string
 }
 
 /**
- * Adds words to the vocabulary deck (or tags existing ones with the new source) and creates
+ * Adds words to the vocabulary deck (or tags existing ones with the new source/level) and creates
  * their SRS cards. Returns how many words were new to the deck.
  */
-export async function addVocab(items: NewVocab[], source: string, contextSource?: string, database: NihongoDB = defaultDb, now = Date.now()): Promise<number> {
+export async function addVocab(
+  items: NewVocab[],
+  source: string,
+  opts: AddVocabOptions = {},
+  database: NihongoDB = defaultDb,
+  now = Date.now(),
+): Promise<number> {
+  const ids = items.map((it) => `${it.word}|${it.reading}`)
   let added = 0
   await database.transaction('rw', database.vocab, database.cards, async () => {
-    for (const [i, item] of items.entries()) {
-      const id = `${item.word}|${item.reading}`
-      const existing = await database.vocab.get(id)
-      if (existing) {
-        if (!existing.sources.includes(source)) await database.vocab.put({ ...existing, sources: [...existing.sources, source] })
-        continue
+    const existing = await database.vocab.bulkGet(ids)
+    const toPut: VocabItem[] = []
+    const cards: SrsCard[] = []
+    const seen = new Set<string>()
+    items.forEach((item, i) => {
+      const id = ids[i]
+      if (seen.has(id)) return
+      seen.add(id)
+      const old = existing[i]
+      if (old) {
+        const sources = old.sources.includes(source) ? old.sources : [...old.sources, source]
+        if (sources !== old.sources || (opts.level && !old.level)) toPut.push({ ...old, sources, level: old.level ?? opts.level, note: old.note ?? item.note })
+        return
       }
-      const vocab: VocabItem = {
+      toPut.push({
         id,
         word: item.word,
         reading: item.reading,
         meaning: item.meaning,
         sources: [source],
         context: item.context,
-        contextSource,
+        contextSource: opts.contextSource,
+        level: opts.level,
+        note: item.note,
         createdAt: now,
-      }
-      await database.vocab.put(vocab)
+      })
       // Stagger "due" by a millisecond so new cards keep the order they were added in.
-      const cards = cardTypesFor(item.word).map((t) => createCard(VOCAB_DECK, t, id, now + i))
-      await database.cards.bulkPut(cards)
+      cards.push({ ...createCard(VOCAB_DECK, 'word', id, now + i), priority: opts.priority ?? 0 })
       added++
-    }
+    })
+    await database.vocab.bulkPut(toPut)
+    await database.cards.bulkPut(cards)
   })
   return added
 }

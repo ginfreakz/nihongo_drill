@@ -47,6 +47,10 @@ export interface VocabItem {
   /** Example line (e.g. the lyric line it was found in) */
   context?: string
   contextSource?: string
+  /** JLPT level if the word is in a JLPT list ("N5", "N4", "N3") */
+  level?: string
+  /** Extra info, e.g. alternative spellings or the grammar pattern */
+  note?: string
   createdAt: number
 }
 
@@ -59,7 +63,7 @@ export interface WordStat {
   lastSeen: number
 }
 
-export type DrillModeKey = 'typing' | 'listen' | 'words' | 'lyrics'
+export type DrillModeKey = 'typing' | 'listen' | 'words' | 'lyrics' | 'vocabListen'
 
 export type KanaMinutesSetting = 'auto' | number
 export type Pace = 'santai' | 'normal' | 'ngebut'
@@ -78,6 +82,8 @@ export interface AppSettings {
   ttsRate: number
   /** Play audio automatically (off = quiet mode, e.g. at the office) */
   autoSpeak: boolean
+  /** JLPT levels whose word lists were added to the deck */
+  jlptStarted: string[]
   /** Personal best: correct answers per minute, per drill mode (sessions ≥ 1 minute) */
   records: Partial<Record<DrillModeKey, number>>
   lastBackupAt?: number
@@ -112,6 +118,8 @@ export interface SrsCard {
   lapses: number
   last_review?: number
   suspended?: boolean
+  /** New-card lane: 0 = words you added yourself (songs), 1 = JLPT list. New cards alternate between lanes. */
+  priority?: number
 }
 
 export interface ReviewLog {

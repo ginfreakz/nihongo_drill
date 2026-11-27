@@ -13,6 +13,7 @@ import { displayRomaji } from '../../lib/wordMatch'
 import { availableWords, wordOfTheDay } from '../../lib/wordProgress'
 import { Button, Card, CheckCircle, ProgressBar } from '../../components/ui'
 import { Heatmap } from './Heatmap'
+import { JlptCard } from './JlptCard'
 
 const CURE_DOLLY_URL = 'https://www.youtube.com/results?search_query=cure+dolly+organic+japanese'
 const ROUTINE_URL = 'https://learnjapanese.moe/routine/'
@@ -174,13 +175,17 @@ export function TodayPage() {
             </div>
             {!reviewCounts || reviewCounts.total === 0 ? (
               <p className="mt-0.5 text-sm text-stone-500">
-                Deck masih kosong. Tambahkan kata dari <Link to="/songs" className="text-shu-600 hover:underline">🎵 Lagu Saya</Link>. Daftar
-                kosakata N5–N3 menyusul.
+                Deck masih kosong. Mulai kosakata N5 di kartu "Menuju N3" di bawah, atau tambahkan kata dari{' '}
+                <Link to="/songs" className="text-shu-600 hover:underline">🎵 Lagu Saya</Link>.
               </p>
             ) : (
               <p className="mt-0.5 text-sm text-stone-500">
                 {log.reviews > 0 ? `${log.reviews} kartu sudah di-review hari ini. ` : ''}
-                {reviewTodo === 0 ? 'Semua beres untuk hari ini 👍' : 'Kerjakan review dulu, baru tambah kata baru.'}
+                {reviewTodo === 0
+                  ? 'Semua beres untuk hari ini 👍'
+                  : reviewCounts.due > 0
+                    ? 'Ada kata yang waktunya diulang. Review dulu sebelum lupa!'
+                    : `${reviewCounts.fresh} kata baru menunggu hari ini.`}
               </p>
             )}
             {!hiraganaDone && (
@@ -205,6 +210,8 @@ export function TodayPage() {
           </div>
         </div>
       </Card>
+
+      <JlptCard settings={settings} today={today} />
 
       {/* Grammar */}
       <Card>
